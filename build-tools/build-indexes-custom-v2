@@ -91,6 +91,11 @@ function requireNoCache(pathSpec) {
 	index = index.concat(Object.keys(DawnDex.mod('gen9rebalanced').data.Moves).map(x => x + ' move'));
 	index = index.concat(Object.keys(DawnDex.mod('gen9rebalanced').data.Items).map(x => x + ' item'));
 	index = index.concat(Object.keys(DawnDex.mod('gen9rebalanced').data.Abilities).map(x => x + ' ability'));
+	// Gen 9 Rebalanced Classic
+	index = index.concat(Object.keys(DawnDex.mod('gen9rebalancedclassic').data.Pokedex).map(x => x + ' pokemon'));
+	index = index.concat(Object.keys(DawnDex.mod('gen9rebalancedclassic').data.Moves).map(x => x + ' move'));
+	index = index.concat(Object.keys(DawnDex.mod('gen9rebalancedclassic').data.Items).map(x => x + ' item'));
+	index = index.concat(Object.keys(DawnDex.mod('gen9rebalancedclassic').data.Abilities).map(x => x + ' ability'));
 	// Gen 9 GPT
 	index = index.concat(Object.keys(DawnDex.mod('gen9gpt').data.Pokedex).map(x => x + ' pokemon'));
 	index = index.concat(Object.keys(DawnDex.mod('gen9gpt').data.Moves).map(x => x + ' move'));
@@ -359,14 +364,17 @@ function requireNoCache(pathSpec) {
 		return '';
 	});
 
-	let BattleSearchCountIndex = {};
+let BattleSearchCountIndex = {};
 	for (const type in Dex.data.TypeChart) {
 		BattleSearchCountIndex[type + ' move'] = Object.keys(Dex.data.Moves).filter(id => (Dex.data.Moves[id].type === type)).length;
 	}
 
-	for (const type in Dex.data.TypeChart) {
-		BattleSearchCountIndex[type + ' pokemon'] = Object.keys(Dex.data.Pokedex).filter(id => (Dex.data.Pokedex[id].types.indexOf(type) >= 0)).length;
-	}
+for (const type in Dex.data.TypeChart) {
+	BattleSearchCountIndex[type + ' pokemon'] = Object.keys(Dex.data.Pokedex).filter(id => {
+		const pokemon = Dex.data.Pokedex[id];
+		return Array.isArray(pokemon?.types) && pokemon.types.indexOf(type) >= 0;
+	}).length;
+}
 
 	let buf = '// DO NOT EDIT - automatically built with build-tools/build-indexes\n\n';
 
@@ -400,7 +408,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 	const LC = GENS.map(num => num + 0.7);
 	const STADIUM = [2.04, 1.04];
 	const NATDEX = [9.1, 8.1];
-	const OTHER = [9.9, 9.69, 9.68, 9.67, 9.66, 9.65, 9.64, 9.63, 9.411, 9.41, 9.401, 9.4, 9.2, -9.4, -9.401, 8.69, 8.6, 8.4, 8.2, 8.1, -8.4, -8.6, 7.69, 7.1, 6.69, 6.1, 5.1];
+	const OTHER = [9.9, 9.69, 9.68, 9.67, 9.66, 9.65, 9.64, 9.61, 9.63, 9.62, 9.411, 9.41, 9.401, 9.4, 9.2, -9.4, -9.401, 8.69, 8.6, 8.4, 8.2, 8.1, -8.4, -8.6, 7.69, 7.1, 6.69, 6.1, 5.69, 5.1];
 
 	// process.stdout.write("\n  ");
 	for (const genIdent of [...GENS, ...DOUBLES, ...VGC, ...NFE, ...STADIUM, ...OTHER, ...NATDEX, ...LC]) {
@@ -411,12 +419,15 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const isOmnifield = (genIdent === 9.67);
 		const isEspionage = (genIdent === 9.66);
 		const isRebalanced = (genIdent === 9.65);
+		const isRebalancedClassic = (genIdent === 9.61);
 		const isGPT = (genIdent === 9.64);
 		const is35Pokes = (genIdent === 9.63);
+		const isVGC2025RegIUU = (genIdent === 9.62);
 		const isUntamed = (genIdent === 8.69);
 		const isDaybreak = (genIdent === 7.69);
 		const isInfinity = (genIdent === 6.69);
 		const isBlazing = (genIdent === 6.1);
+		const isSpizzles = (genIdent === 5.69);
 		const isXenoverse = (genIdent === 5.1);
 		const isMetBattle = ('' + genIdent).endsWith('.2');
 		const isNFE = ('' + genIdent).endsWith('.3');
@@ -447,6 +458,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const OmnifieldPokemon = Object.keys(DawnDex.mod('omnifield').data.Pokedex);
 		const EspionagePokemon = Object.keys(DawnDex.mod('gen9espionage').data.Pokedex);
 		const RebalancedPokemon = Object.keys(DawnDex.mod('gen9rebalanced').data.Pokedex);
+		const RebalancedClassicPokemon = Object.keys(DawnDex.mod('gen9rebalancedclassic').data.Pokedex);
 		const GPTPokemon = Object.keys(DawnDex.mod('gen9gpt').data.Pokedex);
 		const XenoversePokemon = Object.keys(DawnDex.mod('gen5Xenoverse').data.Pokedex);
 		const BlazingPokemon = Object.keys(DawnDex.mod('gen6blazing').data.Pokedex);
@@ -459,6 +471,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		OmnifieldPokemon.sort();
 		EspionagePokemon.sort();
 		RebalancedPokemon.sort();
+		RebalancedClassicPokemon.sort();
 		GPTPokemon.sort();
 		XenoversePokemon.sort();
 		BlazingPokemon.sort();
@@ -480,8 +493,10 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			if (isOmnifield) continue;
 			if (isEspionage) continue;
 			if (isRebalanced) continue;
+			if (isRebalancedClassic) continue;
 			if (isGPT) continue;
 			if (is35Pokes) continue;
+
 			if (isXenoverse) continue;
 			if (isBlazing) continue;
 			if (isInfinity) continue;
@@ -547,6 +562,10 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 					if (species.tier === 'NFE') return 'NFE';
 					if (species.tier === 'LC') return 'LC';
 					return 'Regular';
+				}
+				if (isVGC2025RegIUU) {
+					// Default all Pokemon to UU tier, will be overridden later for Pokemon in format-data.js
+					return 'UU';
 				}
 				if (isGen9BH) {
 					if ((species.natDexTier === 'Illegal' || species.forme.includes('Totem')) &&
@@ -677,6 +696,20 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			tierTable[tier].push(id);
 		}
 
+		const RebalancedClassicFormatsData = requireNoCache(dawnPath + 'dist/data/mods/gen9rebalancedclassic/formats-data.js').FormatsData;
+		for (const id of RebalancedClassicPokemon) {
+			if (!isRebalancedClassic) continue;
+			const species = DawnDex.mod('gen9rebalancedclassic').species.get(id);
+			let tier = species.tier;
+			const entry = RebalancedClassicFormatsData[id];
+			if (entry && entry.tier && typeof entry.tier === "string") {
+				tier = entry.tier;
+			}
+			overrideTier[species.id] = tier;
+			if (!tierTable[tier]) tierTable[tier] = [];
+			tierTable[tier].push(id);
+		}
+
 		const GPTFormatsData = requireNoCache(dawnPath + 'dist/data/mods/gen9gpt/formats-data.js').FormatsData;
 		for (const id of GPTPokemon) {
 			const species = DawnDex.mod('gen9gpt').species.get(id);
@@ -775,6 +808,123 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			tierTable[tier].push(id);
 		}
 
+		const SpizzlesFormatsData = requireNoCache(dawnPath + 'dist/data/mods/gen5spizzles/formats-data.js').FormatsData;
+		for (const id of Object.keys(SpizzlesFormatsData)) {
+			const species = DawnDex.mod('gen5spizzles').species.get(id);
+			if (!isSpizzles) continue;
+			let tier = 'Illegal';
+			const entry = SpizzlesFormatsData[id];
+			if (entry && entry.tier && typeof entry.tier === "string") {
+				tier = entry.tier;
+			}
+			overrideTier[species.id] = tier;
+			if (!tierTable[tier]) tierTable[tier] = [];
+			tierTable[tier].push(id);
+		}
+		// for the [Gen 9] VGC 2025 Reg I UU mod
+		const VGC2025RegIUUFormatsData = requireNoCache(dawnPath + 'dist/data/mods/gen9vgc2025regiuu/formats-data.js').FormatsData;
+		for (const id of Object.keys(VGC2025RegIUUFormatsData)) {
+			const species = DawnDex.mod('gen9vgc2025regiuu').species.get(id);
+			if (!isVGC2025RegIUU) continue;
+			let tier = 'UU';
+			const entry = VGC2025RegIUUFormatsData[id];
+			if (entry && entry.tier && typeof entry.tier === "string") {
+				tier = entry.tier;
+			}
+			overrideTier[species.id] = tier;
+			if (!tierTable[tier]) tierTable[tier] = [];
+			tierTable[tier].push(id);
+		}
+		if (isSpizzles) {
+			// Allowed Pokémon set for fast lookup
+			const allowedPokemon = new Set([
+			  "crobat", "golbat", "zubat", "raichu", "pikachu", "pichu", "nidoqueen",
+			  "nidorina", "nidoranf", "hypno", "drowzee", "muk", "grimer", "kabutops",
+			  "kabuto", "vileplume", "gloom", "oddish", "wigglytuff", "jigglypuff",
+			  "igglybuff", "golem", "graveler", "geodude", "jynx", "smoochum", "hitmonchan",
+			  "tyrogue", "charizard", "charmeleon", "charmander", "kadabra", "abra",
+			  "quagsire", "wooper", "machamp", "machoke", "machop", "swellow", "taillow",
+			  "dustox", "cascoon", "wurmple", "pelipper", "wingull", "solrock", "spinda",
+			  "electrode", "voltorb", "castform", "castformsunny", "castformrainy", "castformsnowy",
+			  "absol", "wobbuffet", "wynaut", "altaria", "swablu", "fearow", "spearow",
+			  "arbok", "ekans", "arcanine", "growlithe", "treecko", "seaking", "goldeen",
+			  "lunatone", "mightyena", "poochyena", "ludicolo", "lombre", "lotad", "volbeat",
+			  "parasect", "paras", "porygon2", "porygon", "camerupt", "numel", "swalot",
+			  "gulpin", "beautifly", "silcoon", "aggron", "lairon", "aron", "dusclops",
+			  "duskull", "manectric", "electrike", "exploud", "loudred", "whismur", "vespiquen",
+			  "combee", "weavile", "sneasel", "ambipom", "aipom", "meganium", "bayleef",
+			  "chikorita", "tentacruel", "tentacool", "victreebel", "weepinbell", "bellsprout",
+			  "slowking", "slowpoke", "weezing", "koffing", "sandslash", "sandshrew", "lanturn",
+			  "chinchou", "tangrowth", "tangela", "xatu", "natu", "ariados", "spinarak",
+			  "bellossom", "poliwrath", "poliwhirl", "poliwag", "raticate", "rattata",
+			  "girafarig", "exeggutor", "exeggcute", "dragonite", "dragonair", "dratini",
+			  "dewgong", "seel", "lickilicky", "lickitung", "grotle", "turtwig", "chingling",
+			  "chimecho", "floatzel", "buizel", "lopunny", "buneary", "mimejr", "mrmime",
+			  "cherrim", "cherubi", "kricketune", "kricketot", "bibarel", "bidoof",
+			  "luxray", "luxio", "shinx", "rapidash", "ponyta", "gastrodon", "shellos",
+			  "dodrio", "doduo", "medicham", "meditite", "espeon", "eevee", "pachirisu",
+			  "steelix", "onix", "sunkern", "pineco", "ditto", "staraptor", "staravia",
+			  "starly", "stantler", "mamoswine", "piloswine", "swinub", "venomoth",
+			  "venonat", "ninetales", "vulpix", "sudowoodo", "bonsly", "golduck",
+			  "psyduck", "heracross", "serperior", "servine", "snivy", "herdier", "lillipup",
+			  "liepard", "purrloin", "simipour", "panpour", "unfezant", "tranquill",
+			  "pidove", "gigalith", "boldore", "roggenrola", "woobat", "conkeldurr",
+			  "gurdurr", "timburr", "seismitoad", "palpitoad", "tympole", "sandile",
+			  "cinccino", "minccino", "gothorita", "gothita", "swanna", "ducklett",
+			  "deerling", "accelgor", "shelmet", "mienshao", "mienfoo", "emboar",
+			  "pignite", "tepig", "watchog", "patrat", "simisage", "pansage", "munna",
+			  "zebstrika", "blitzle", "drilbur", "garbodor", "trubbish", "duosion",
+			  "solosis", "vanillish", "vanillite", "emolga", "escavalier", "karrablast",
+			  "jellicent", "frillish", "chandelure", "lampent", "litwick", "audino",
+			  "dunsparce", "tropius", "metagross", "beldum", "metang", "clefable",
+			  "cleffa", "clefairy", "sigilyph", "sawk", "beartic", "cubchoo", "chansey",
+			  "happiny", "phanpy", "gible", "gabite", "magikarp", "budew", "roselia",
+			  "shroomish", "breloom", "cyndaquil", "makuhita", "hariyama", "stunfisk",
+			  "spoink", "grumpig", "cottonee", "whimsicott", "zorua", "zoroark",
+			  "oshawott", "dewott", "samurott", "sewaddle", "swadloon", "leavanny",
+			  "foongus", "amoonguss", "drifloon", "drifblim", "nosepass", "shuppet",
+			  "banette", "elekid", "electabuzz", "klink", "klang", "klinklang",
+			  "zangoose", "darumaka", "darmanitan", "mantyke", "mantine", "pinsir",
+			  "staryu", "starmie", "skorupi", "drapion", "petilil", "lilligant", "yamask",
+			  "cofagrigus"
+			]);
+		  
+			// Ensure the 'Illegal' tier exists
+			if (!tierTable["Illegal"]) {
+			  tierTable["Illegal"] = [];
+			}
+		  
+			// Iterate through each tier (except 'Illegal') to move any disallowed Pokémon
+			for (const tier in tierTable) {
+			  if (tier === "Illegal") continue; // Skip the 'Illegal' tier
+		  
+			  // Loop backwards so that removing elements doesn't affect the iteration
+			  for (let i = tierTable[tier].length - 1; i >= 0; i--) {
+				const id = tierTable[tier][i];
+				if (!allowedPokemon.has(id)) {
+				  // Remove from the current tier
+				  tierTable[tier].splice(i, 1);
+				  // Add to the 'Illegal' tier
+				  tierTable["Illegal"].push(id);
+				}
+			  }
+			}
+		  
+			// Remove duplicate entries within each tier
+			for (const tier in tierTable) {
+			  const seen = new Set();
+			  tierTable[tier] = tierTable[tier].filter((id) => {
+				if (seen.has(id)) {
+				  return false; // Duplicate found: skip it
+				}
+				seen.add(id);
+				return true;
+			  });
+			}
+		  }
+		  
+		  
+
 		nonstandardMoves.push(...Object.keys(Dex.data.Moves).filter(id => {
 			const move = Dex.mod(isSSDLC1 ? 'gen8dlc1' : isPreDLC ? 'gen9predlc' : 'gen9dlc1').moves.get(id);
 			const bMove = Dex.mod(isSSDLC1 ? 'gen8' : 'gen9').moves.get(id);
@@ -849,6 +999,13 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable['gen9rebalanced'].tiers = tiers;
 			BattleTeambuilderTable['gen9rebalanced'].overrideTier = overrideTier;
 			BattleTeambuilderTable['gen9rebalanced'].formatSlices = formatSlices;
+		} else if (isRebalancedClassic) {
+			BattleTeambuilderTable['gen9rebalancedclassic'] = {};
+			BattleTeambuilderTable['gen9rebalancedclassic'].learnsets = {};
+			BattleTeambuilderTable['gen9rebalancedclassic'].items = items;
+			BattleTeambuilderTable['gen9rebalancedclassic'].tiers = tiers;
+			BattleTeambuilderTable['gen9rebalancedclassic'].overrideTier = overrideTier;
+			BattleTeambuilderTable['gen9rebalancedclassic'].formatSlices = formatSlices;
 		} else if (isUniversal) {
 			BattleTeambuilderTable['gen9universal'] = {};
 			BattleTeambuilderTable['gen9universal'].learnsets = {};
@@ -870,6 +1027,13 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable['35_pokes'].tiers = tiers;
 			BattleTeambuilderTable['35_pokes'].overrideTier = overrideTier;
 			BattleTeambuilderTable['35_pokes'].formatSlices = formatSlices;
+		} else if (isVGC2025RegIUU) {
+			BattleTeambuilderTable['gen9vgc2025regiuu'] = {};
+			BattleTeambuilderTable['gen9vgc2025regiuu'].learnsets = {};
+			BattleTeambuilderTable['gen9vgc2025regiuu'].items = items;
+			BattleTeambuilderTable['gen9vgc2025regiuu'].tiers = tiers;
+			BattleTeambuilderTable['gen9vgc2025regiuu'].overrideTier = overrideTier;
+			BattleTeambuilderTable['gen9vgc2025regiuu'].formatSlices = formatSlices;
 		} else if (isXenoverse) {
 			BattleTeambuilderTable['gen5Xenoverse'] = {};
 			BattleTeambuilderTable['gen5Xenoverse'].learnsets = {};
@@ -905,6 +1069,13 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable['gen8untamed'].tiers = tiers;
 			BattleTeambuilderTable['gen8untamed'].overrideTier = overrideTier;
 			BattleTeambuilderTable['gen8untamed'].formatSlices = formatSlices;
+		} else if (isSpizzles) {
+			BattleTeambuilderTable['gen5spizzles'] = {};
+			BattleTeambuilderTable['gen5spizzles'].learnsets = {};
+			BattleTeambuilderTable['gen5spizzles'].items = items;
+			BattleTeambuilderTable['gen5spizzles'].tiers = tiers;
+			BattleTeambuilderTable['gen5spizzles'].overrideTier = overrideTier;
+			BattleTeambuilderTable['gen5spizzles'].formatSlices = formatSlices;
 		}  else if (isVGC) {
 			BattleTeambuilderTable[gen + 'vgc'] = {};
 			BattleTeambuilderTable[gen + 'vgc'].tiers = tiers;
@@ -945,7 +1116,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			if (is35Pokes) {
 				return ["Permitted"]
 			}
-			if (isSanctified || isUniversal || isRebalanced || isGPT || isXenoverse || isBlazing || isInfinity || isDaybreak || isUntamed) {
+			if (isSanctified || isUniversal || isRebalanced || isRebalancedClassic || isGPT || isXenoverse || isBlazing || isInfinity || isDaybreak || isUntamed || isVGC2025RegIUU) {
 				return ["AG", "Uber", "(Uber)", "OUBL", "OU", "(OU)", "UUBL", "UU", "RUBL", "RU", 'HUBL', 'HU', "NUBL", "NU", "AUBL", "AU", "PUBL", "PU", "ZUBL", "ZU", "FUBL", "FU", "NFE", "LC"];
 			}
 			if (isVGC || isGen9BH) {
@@ -1005,7 +1176,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 				continue;
 			}
 			if (item.isNonstandard && !isMetBattle) {
-				if (isNatDex || isSanctified || isOmnifield || isUniversal || isEspionage || isRebalanced || isGPT || is35Pokes || isXenoverse || isBlazing || isInfinity || isDaybreak || isUntamed) {
+				if (isNatDex || isSanctified || isOmnifield || isUniversal || isEspionage || isRebalanced || isRebalancedClassic || isGPT || is35Pokes || isXenoverse || isBlazing || isInfinity || isDaybreak || isUntamed || isVGC2025RegIUU) {
 					let curItem = item;
 					let curGen = genNum;
 					while (item.isNonstandard && curGen >= 7) {
@@ -1212,6 +1383,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const UniversalItemList = Object.keys(DawnDex.mod('gen9universal').data.Items);
 		const OmnifieldItemList = Object.keys(DawnDex.mod('omnifield').data.Items);
 		const RebalancedItemList = Object.keys(DawnDex.mod('gen9rebalanced').data.Items);
+		const RebalancedClassicItemList = Object.keys(DawnDex.mod('gen9rebalancedclassic').data.Items);
 		const GPTItemList = Object.keys(DawnDex.mod('gen9gpt').data.Items);
 		const XenoverseItemList = Object.keys(DawnDex.mod('gen5Xenoverse').data.Items);
 		const BlazingItemList = Object.keys(DawnDex.mod('gen6blazing').data.Items);
@@ -1223,6 +1395,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		UniversalItemList.sort();
 		OmnifieldItemList.sort();
 		RebalancedItemList.sort();
+		RebalancedClassicItemList.sort();
 		GPTItemList.sort();
 		XenoverseItemList.sort();
 		BlazingItemList.sort();
@@ -1252,6 +1425,11 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		for (const id of RebalancedItemList) {
 			if (itemList.includes(id)) continue;
 			if (!isRebalanced) continue;
+			greatItems.push(id);
+		}
+		for (const id of RebalancedClassicItemList) {
+			if (itemList.includes(id)) continue;
+			if (!isRebalancedClassic) continue;
 			greatItems.push(id);
 		}
 		for (const id of GPTItemList) {
@@ -1580,6 +1758,18 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		}
 	}
 
+	const RebalancedClassicLearnsets = DawnDex.mod('gen9rebalancedclassic').data.Learnsets;
+	for (const id in RebalancedClassicLearnsets) {
+		const learnset = RebalancedClassicLearnsets[id].learnset;
+		if (!learnset) continue;
+		BattleTeambuilderTable['gen9rebalancedclassic'].learnsets[id] = {};
+		for (const moveid in learnset) {
+			const gens = learnset[moveid].map(x => Number(x[0]));
+			const minGen = Math.min(...gens);
+			BattleTeambuilderTable['gen9rebalancedclassic'].learnsets[id][moveid] = '0123456789'.slice(minGen) + 'a';
+		}
+	}
+
 	const GPTLearnsets = DawnDex.mod('gen9gpt').data.Learnsets;
 	for (const id in GPTLearnsets) {
 		const learnset = GPTLearnsets[id].learnset;
@@ -1716,7 +1906,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 	// Mods
 	//
 	let invalidModSpecies = [];
-	for (const mod of ['gen7letsgo', 'gen8bdsp', 'gen9sanctified', 'gen9universal', 'omnifield', 'gen9espionage', 'gen9rebalanced', 'gen9gpt', '35_pokes', 'gen5Xenoverse', 'gen6blazing', 'gen6infinity', 'gen7daybreak', 'gen8untamed']) {
+	for (const mod of ['gen7letsgo', 'gen8bdsp', 'gen9sanctified', 'gen9universal', 'omnifield', 'gen9espionage', 'gen9rebalanced', 'gen9rebalancedclassic', 'gen9gpt', '35_pokes', 'gen5Xenoverse', 'gen6blazing', 'gen6infinity', 'gen7daybreak', 'gen8untamed', 'gen5spizzles', 'gen9vgc2025regiuu']) {
 		const modDex = DawnDex.mod(mod);
 		const modData = modDex.data;
 		const parentDex = DawnDex.forGen(modDex.gen);
@@ -1730,10 +1920,6 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 				modEntry = modDex.species.get(id);
 			} catch(e) {
 				if (invalidModSpecies.includes(mod + ':' + id)) continue;
-				console.log('mod:')
-				console.log(mod);
-				console.log('id:');
-				console.log(id);
 				invalidModSpecies.push(mod + ':' + id);
 				continue;
 			}
@@ -1816,6 +2002,7 @@ process.stdout.write("Building `data/pokedex.js`... ");
 	DawnDex.data.FormatsData = Object.assign(OmnifieldFormatsData, DawnDex.data.FormatsData);
 	DawnDex.data.FormatsData = Object.assign(EspionageFormatsData, DawnDex.data.FormatsData);
 	DawnDex.data.FormatsData = Object.assign(RebalancedFormatsData, DawnDex.data.FormatsData);
+	DawnDex.data.FormatsData = Object.assign(requireNoCache(dawnPath + 'dist/data/mods/gen9rebalancedclassic/formats-data.js').FormatsData, DawnDex.data.FormatsData);
 	DawnDex.data.FormatsData = Object.assign(GPTFormatsData, DawnDex.data.FormatsData);
 	DawnDex.data.FormatsData = Object.assign(XenoverseFormatsData, DawnDex.data.FormatsData);
 	DawnDex.data.FormatsData = Object.assign(BlazingFormatsData, DawnDex.data.FormatsData);
@@ -1827,6 +2014,7 @@ process.stdout.write("Building `data/pokedex.js`... ");
 	Pokedex = Object.assign(OmnifieldDex, Pokedex);
 	Pokedex = Object.assign(EspionageDex, Pokedex);
 	Pokedex = Object.assign(RebalancedDex, Pokedex);
+	Pokedex = Object.assign(requireNoCache(dawnPath + 'dist/data/mods/gen9rebalancedclassic/pokedex.js').Pokedex, Pokedex);
 	Pokedex = Object.assign(GPTDex, Pokedex);
 	Pokedex = Object.assign(XenoverseDex, Pokedex);
 	Pokedex = Object.assign(BlazingDex, Pokedex);
@@ -1873,6 +2061,7 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 	Moves = Object.assign(UniversalMoves, Moves);
 	Moves = Object.assign(OmnifieldMoves, Moves);
 	Moves = Object.assign(RebalancedMoves, Moves);
+	Moves = Object.assign(requireNoCache(dawnPath + 'dist/data/mods/gen9rebalancedclassic/moves.js').Moves, Moves);
 	Moves = Object.assign(GPTMoves, Moves);
 	Moves = Object.assign(XenoverseMoves, Moves);
 	Moves = Object.assign(BlazingMoves, Moves);
@@ -1948,6 +2137,7 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 	Items = Object.assign(OmnifieldItems, Items);
 	Items = Object.assign(EspionageItems, Items);
 	Items = Object.assign(RebalancedItems, Items);
+	Items = Object.assign(requireNoCache(dawnPath + 'dist/data/mods/gen9rebalancedclassic/items.js').Items, Items);
 	Items = Object.assign(GPTItems, Items);
 	Items = Object.assign(XenoverseItems, Items);
 	Items = Object.assign(BlazingItems, Items);
@@ -2019,6 +2209,7 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 	Abilities = Object.assign(UniversalAbilities, Abilities);
 	Abilities = Object.assign(OmnifieldAbilities, Abilities);
 	Abilities = Object.assign(RebalancedAbilities, Abilities);
+	Abilities = Object.assign(requireNoCache(dawnPath + 'dist/data/mods/gen9rebalancedclassic/abilities.js').Abilities, Abilities);
 	Abilities = Object.assign(GPTAbilities, Abilities);
 	Abilities = Object.assign(XenoverseAbilities, Abilities);
 	Abilities = Object.assign(BlazingAbilities, Abilities);
@@ -2120,11 +2311,13 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 	const InfinityFormatsData = requireNoCache(dawnPath + 'dist/data/mods/gen6infinity/formats-data.js').FormatsData;
 	const DaybreakFormatsData = requireNoCache(dawnPath + 'dist/data/mods/gen7daybreak/formats-data.js').FormatsData;
 	const UntamedFormatsData = requireNoCache(dawnPath + 'dist/data/mods/gen8untamed/formats-data.js').FormatsData;
+	const VGC2025RegIUUFormatsData = requireNoCache(dawnPath + 'dist/data/mods/gen9vgc2025regiuu/formats-data.js').FormatsData;
 	FormatsData = Object.assign(SanctifiedFormatsData, FormatsData);
 	FormatsData = Object.assign(UniversalFormatsData, FormatsData);
 	FormatsData = Object.assign(OmnifieldFormatsData, FormatsData);
 	FormatsData = Object.assign(EspionageFormatsData, FormatsData);
 	FormatsData = Object.assign(RebalancedFormatsData, FormatsData);
+	FormatsData = Object.assign(requireNoCache(dawnPath + 'dist/data/mods/gen9rebalancedclassic/formats-data.js').FormatsData, FormatsData);
 	FormatsData = Object.assign(GPTFormatsData, FormatsData);
 	FormatsData = Object.assign(ThirtyFivePokesFormatsData, FormatsData);
 	FormatsData = Object.assign(XenoverseFormatsData, FormatsData);
@@ -2132,6 +2325,7 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 	FormatsData = Object.assign(InfinityFormatsData, FormatsData);
 	FormatsData = Object.assign(DaybreakFormatsData, FormatsData);
 	FormatsData = Object.assign(UntamedFormatsData, FormatsData);
+	FormatsData = Object.assign(VGC2025RegIUUFormatsData, FormatsData);
 	const buf = 'exports.BattleFormatsData = ' + es3stringify(FormatsData) + ';';
 	fs.writeFileSync('play.pokemonshowdown.com/data/formats-data.js', buf);
 }
@@ -2166,6 +2360,7 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 	Learnsets = Object.assign(OmnifieldLearnsets, Learnsets);
 	Learnsets = Object.assign(EspionageLearnsets, Learnsets);
 	Learnsets = Object.assign(RebalancedLearnsets, Learnsets);
+	Learnsets = Object.assign(requireNoCache(dawnPath + 'dist/data/mods/gen9rebalancedclassic/learnsets.js').Learnsets, Learnsets);
 	Learnsets = Object.assign(GPTLearnsets, Learnsets);
 	Learnsets = Object.assign(BlazingLearnsets, Learnsets);
 	Learnsets = Object.assign(InfinityLearnsets, Learnsets);
@@ -2201,6 +2396,39 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 	for (const id in textData.Moves) assignData(id, textData.Moves[id]);
 	for (const id in textData.Abilities) assignData(id, textData.Abilities[id]);
 	for (const id in textData.Items) assignData(id, textData.Items[id]);
+
+	// Dawn's battle-text-parser.ts still uses the pre-2026 text format: `[TOKEN]` placeholders,
+	// separate `...Singular` keys and stat names inside BattleText. Upstream PS (#12259) moved to
+	// `{TOKEN}` placeholders, `{INFLECT:...}` plurals and separate name tables, so convert back here.
+	const toLegacy = str => str
+		.replace(/\{TRAINER[12]\}/g, '[TRAINER]')
+		.replace(/\{PERCENTAGE\}%/g, '[PERCENTAGE]')
+		.replace(/\{([A-Z][A-Z0-9]*)\}/g, '[$1]');
+	const inflect = (str, plural) => str.replace(/\{INFLECT:([A-Z0-9]+):s=([^:}]*):p=([^}]*)\}/g, (m, token, s, p) => plural ? p : s);
+	for (const id in Text) {
+		const entry = Text[id];
+		for (const key of Object.keys(entry)) {
+			const value = entry[key];
+			if (typeof value !== 'string') continue;
+			const inflected = /\{INFLECT:([A-Z0-9]+):/.exec(value);
+			if (!inflected) {
+				entry[key] = toLegacy(value);
+				continue;
+			}
+			// the parser uses `key` for the plural and `keySingular` for the singular case
+			let plural = inflect(value, true), singular = inflect(value, false);
+			if (inflected[1] === 'NUMBER') singular = singular.replace('{NUMBER}', '1'); // hitCountSingular is used as-is
+			if (inflected[1] === 'STAT') plural = plural.replace('{STAT}', textData.StatNames.stats); // plural is used without a stat
+			entry[key] = toLegacy(plural);
+			entry[key + 'Singular'] = toLegacy(singular);
+		}
+	}
+	// stat names used by BattleTextParser.stat()
+	for (const stat in textData.StatNames) {
+		const entry = Text[stat] || (Text[stat] = {});
+		entry.statName = textData.StatNames[stat];
+		if (textData.StatShortNames[stat]) entry.statShortName = textData.StatShortNames[stat];
+	}
 
 	const buf = 'exports.BattleText = ' + es3stringify(Text) + ';';
 	fs.writeFileSync('play.pokemonshowdown.com/data/text.js', buf);

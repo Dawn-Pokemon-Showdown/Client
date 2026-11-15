@@ -694,13 +694,19 @@ const Dex = new class implements ModdedDex {
 			if (spriteData.gen >= 4 && miscData['frontf'] && options.gender === 'F') {
 				name += '-f';
 			}
-			if (species.num < 0 || species.id.endsWith('megag')) {
+			if (species.num < 0 || (species.id.endsWith('megag') || species.id.endsWith('megar')) || species.id.includes('aevian')) {
 				if (options.mod === 'digimon') {
 					animationData = BattleDigimonSprites[species.id];
 				}
 				let animSuffix = allowAnim ? 'ani' : '';
 				let animExtension = allowAnim ? '.gif' : '.png';
 				animExtension = '.png';
+				name = name.replace(/([^-])(aevian)$/, '$1-$2');
+				if (species.id === 'unfezantaevianf') {
+					name = 'unfezant-aevian-female';
+				} else if (species.id === 'unfezantaevian') {
+					name = 'unfezant-aevian-male';
+				}
 				if (animationData[facing]) {
 					spriteData.w = animationData[facing].w;
 					spriteData.h = animationData[facing].h;
@@ -803,20 +809,25 @@ const Dex = new class implements ModdedDex {
 		let top = Math.floor(num / 12) * 30;
 		let left = (num % 12) * 40;
 		let fainted = ((pokemon as Pokemon | ServerPokemon)?.fainted ? `;opacity:.3;filter:grayscale(100%) brightness(.5)` : ``);
-		if (num === 0) {
-			let clean_id = id.replace(/(aevian)$/, '-$1');
-			// Insert a hyphen before 'megag'
-			clean_id = clean_id.replace(/(megag)(female)?$/, '-$1$2');
+		if (num === 0 || id.includes('aevian')) {
+			let clean_id = id.replace(/([^-])(aevian)$/, '$1-$2');
+			// Insert a hyphen before 'megag' / 'megar' (Fields Mega-G forms were renamed to Mega-R)
+			clean_id = clean_id.replace(/(megag|megar)(female)?$/, '-$1$2');
 			
-			// Insert a hyphen between 'megag' and 'female' if they are consecutive
-			clean_id = clean_id.replace(/(megag)-(female)$/, '$1-$2');
+			// Insert a hyphen between 'megag'/'megar' and 'female' if they are consecutive
+			clean_id = clean_id.replace(/(megag|megar)-(female)$/, '$1-$2');
 
 			// Insert a hyphen before 'aevianeast', 'aevianwest', 'aevianfiery', 'aevianicy', or 'aevianrocky'
 			clean_id = clean_id.replace(/(aevian(east|west|fiery|icy|rocky))$/, '-$1');
+			if (id === 'unfezantaevianf') {
+				clean_id = 'unfezant-aevian-female';
+			} else if (id === 'unfezantaevian') {
+				clean_id = 'unfezant-aevian-male';
+			}
 
 			return `background:transparent url(${Config.hostURL}sprites/icons/${clean_id}.png) no-repeat scroll 0 0${fainted}; background-position: center;`;
 		}
-		return `background:transparent url(${Dex.resourcePrefix}sprites/pokemonicons-sheet.png?v16) no-repeat scroll -${left}px -${top}px${fainted}`;
+		return `background:transparent url(${Dex.resourcePrefix}sprites/pokemonicons-sheet.png?v21) no-repeat scroll -${left}px -${top}px${fainted}`;
 	}
 
 	getTeambuilderSpriteData(pokemon: any, gen: number = 0): TeambuilderSpriteData {
@@ -827,7 +838,12 @@ const Dex = new class implements ModdedDex {
 			spriteid = species.spriteid || toID(pokemon.species);
 		}
 		// if it doesn't exist then add it so you don't get a broken image lol it's a custom client you can easily add the image
-		if (species.num <= 0 || species.id.endsWith('megag')) {
+		if (species.num <= 0 || species.name.includes('-Sanctified') || (species.id.endsWith('megag') || species.id.endsWith('megar')) || species.id.includes('aevian') || species.formeid == '-elastic' || species.formeid == '-clean') {
+			if (species.id === 'unfezantaevianf') {
+				spriteid = 'unfezant-aevian-female';
+			} else if (species.id === 'unfezantaevian') {
+				spriteid = 'unfezant-aevian-male';
+			}
 			return {
 				spriteDir: 'sprites/custom', spriteid, x: 15, y: 15, isCustom: true,
 			};
