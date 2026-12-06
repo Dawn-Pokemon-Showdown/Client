@@ -2323,7 +2323,8 @@ class BattleStatGuesser {
 
 	constructor(formatid: ID) {
 		this.formatid = formatid;
-		this.dex = formatid ? Dex.mod(formatid.slice(0, 4) as ID) : Dex;
+		const mod = Dex.getSanctumRules(formatid) ? 'gen9sanctified' : formatid?.slice(0, 4);
+		this.dex = mod ? Dex.mod(mod as ID) : Dex;
 		this.ignoreEVLimits = (
 			this.dex.gen < 3 ||
 			((this.formatid.endsWith('hackmons') || this.formatid.endsWith('bh')) && this.dex.gen !== 6) ||
@@ -2334,6 +2335,11 @@ class BattleStatGuesser {
 		this.supportsAVs = !this.supportsEVs && this.formatid.endsWith('norestrictions');
 	}
 	guess(set: PokemonSet) {
+		if (set?.item) {
+			const stone = this.dex.items.get(set.item).megaStone;
+			const mega = stone?.[this.dex.species.get(set.species || set.name!).name];
+			if (mega) set = {...set, species: mega};
+		}
 		let role = this.guessRole(set);
 		let comboEVs = this.guessEVs(set, role);
 		let evs = {hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0};
@@ -2370,11 +2376,9 @@ class BattleStatGuesser {
 		};
 		let hasMove: {[moveid: string]: 1} = {};
 		let itemid = toID(set.item);
-		let item = this.dex.items.get(itemid);
 		let abilityid = toID(set.ability);
 
 		let species = this.dex.species.get(set.species || set.name!);
-		if (item.megaEvolves === species.name) species = this.dex.species.get(item.megaStone);
 		if (!species.exists) return '?';
 		let stats = species.baseStats;
 
